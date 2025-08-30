@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Library Management</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; margin: 2rem; }
+        #app { max-width: 700px; margin: auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 0 10px #0000001a; }
+        form { display: flex; gap: 1rem; margin-bottom: 2rem; }
+        input { flex-grow: 1; padding: 0.5rem; }
+        button { background: #007bff; color: white; border: none; padding: 0.5rem 1rem; cursor: pointer; border-radius: 4px; }
+        .book-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border: 1px solid #ddd; margin-bottom: 1rem; border-radius: 4px; }
+        .fine { color: #dc3545; font-weight: bold; }
+        .return-btn { background: #28a745; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>Library System</h1>
+        <form id="add-book-form">
+            <input id="book-name" placeholder="Book Name" required />
+            <input id="author-name" placeholder="Author" required />
+            <button type="submit">Add Book</button>
+        </form>
+        <h2>Borrowed Books</h2>
+        <div id="book-list"></div>
+    </div>
+    <script>
+        const apiUrl = 'http://localhost:3000/api/books';
+        const bookList = document.getElementById('book-list');
+        const addBookForm = document.getElementById('add-book-form');
+
+        const fetchAndDisplayBooks = async () => {
+            const response = await fetch(apiUrl);
+            const books = await response.json();
+            bookList.innerHTML = '';
+            books.forEach(book => {
+                const el = document.createElement('div');
+                el.className = 'book-item';
+                el.innerHTML = `
+                    <div>
+                        <strong>${book.name}</strong> by ${book.author}<br>
+                        <small>Taken: ${new Date(book.takenAt).toLocaleString()}</small><br>
+                        <span class="${book.fine > 0 ? 'fine' : ''}">Fine: ₹${book.fine}</span>
+                    </div>
+                    <button class="return-btn" data-id="${book.id}" data-fine="${book.fine}">Return</button>
+                `;
+                bookList.appendChild(el);
+            });
+        };
+
+        addBookForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('book-name').value,
+                    author: document.getElementById('author-name').value
+                })
+            });
+            addBookForm.reset();
+            fetchAndDisplayBooks();
+        });
+
+        bookList.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('return-btn')) {
+                const fine = e.target.dataset.fine;
+                if (fine > 0) alert(`A fine of ₹${fine} must be paid.`);
+                await fetch(`${apiUrl}/${e.target.dataset.id}/return`, { method: 'PUT' });
+                fetchAndDisplayBooks();
+            }
+        });
+
+        fetchAndDisplayBooks();
+    </script>
+</body>
+</html>
